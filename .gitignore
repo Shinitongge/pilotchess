@@ -1,0 +1,55 @@
+# Flutter specific
+flutter/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+build/
+.dart_tool/
+
+# Web specific
+web/packages/
+*.hot
+
+# IDE specific
+.vscode/
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# OS specific
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Dependency management
+pubspec.lock
+
+# Generated files
+*.g.dart
+*.freezed.dart
+*.mocks.dart
+coverage/
+
+# Log files
+*.log
+
+# Local configuration
+.env
+.env.local
+.env.*.local
+
+# Runtime generated
+*.tmp
+*.temp
+*.bak
+*.swp
+*~
+
+# Metadata
+.metadata
