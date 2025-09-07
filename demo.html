@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>飞行棋游戏演示 - PilotChess</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        
+        .game-container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            max-width: 800px;
+            width: 100%;
+        }
+        
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(10, 40px);
+            gap: 2px;
+            margin: 20px auto;
+            justify-content: center;
+            background: rgba(255,255,255,0.2);
+            padding: 20px;
+            border-radius: 15px;
+        }
+        
+        .cell {
+            width: 40px;
+            height: 40px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            position: relative;
+            background: rgba(255,255,255,0.1);
+        }
+        
+        .cell.start {
+            background: #4CAF50;
+            color: white;
+        }
+        
+        .cell.end {
+            background: #f44336;
+            color: white;
+        }
+        
+        .player-piece {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 2px solid white;
+            position: absolute;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+            transition: all 0.15s ease-in-out;
+            z-index: 10;
+        }
+        
+        .player-piece.moving {
+            transform: scale(1.2);
+            box-shadow: 0 0 15px rgba(255,255,255,0.8);
+        }
+        
+        .player1 { background: #f44336; }
+        .player2 { background: #2196F3; }
+        .player3 { background: #4CAF50; }
+        .player4 { background: #FF9800; }
+        
+        .controls {
+            text-align: center;
+            margin: 20px 0;
+        }
+        
+        .dice-container {
+            display: inline-block;
+            margin: 20px;
+        }
+        
+        .dice {
+            width: 60px;
+            height: 60px;
+            background: white;
+            color: black;
+            border: 2px solid #333;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            margin: 5px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            position: relative;
+        }
+        
+        .dice-dot {
+            width: 8px;
+            height: 8px;
+            background: black;
+            border-radius: 50%;
+            position: absolute;
+        }
+        
+        .dice-rolling {
+            animation: diceRoll 0.1s infinite;
+        }
+        
+        @keyframes diceRoll {
+            0% { transform: rotate(0deg); }
+            25% { transform: rotate(90deg); }
+            50% { transform: rotate(180deg); }
+            75% { transform: rotate(270deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .roll-btn {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 18px;
+            border-radius: 10px;
+            cursor: pointer;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            transition: all 0.3s ease;
+        }
+        
+        .roll-btn:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+        }
+        
+        .roll-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .game-info {
+            text-align: center;
+            margin: 20px 0;
+        }
+        
+        .current-player {
+            font-size: 18px;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        
+        .players-info {
+            display: flex;
+            justify-content: space-around;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+        
+        .player-info {
+            text-align: center;
+            padding: 10px;
+            border-radius: 10px;
+            background: rgba(255,255,255,0.1);
+            margin: 5px;
+            min-width: 100px;
+        }
+        
+        .player-info.active {
+            background: rgba(255,255,255,0.3);
+            box-shadow: 0 0 15px rgba(255,255,255,0.5);
+        }
+        
+        .setup-controls {
+            text-align: center;
+            margin: 20px 0;
+        }
+        
+        .setup-controls label {
+            display: inline-block;
+            margin: 10px 20px;
+            font-size: 16px;
+        }
+        
+        .setup-controls select, .setup-controls input {
+            padding: 8px;
+            border-radius: 5px;
+            border: none;
+            margin-left: 10px;
+        }
+        
+        .start-btn {
+            background: #2196F3;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 18px;
+            border-radius: 10px;
+            cursor: pointer;
+            margin: 20px 10px;
+        }
+        
+        .github-link {
+            text-align: center;
+            margin-top: 30px;
+        }
+        
+        .github-link a {
+            color: white;
+            text-decoration: none;
+            background: rgba(0,0,0,0.3);
+            padding: 10px 20px;
+            border-radius: 25px;
+            transition: background 0.3s ease;
+        }
+        
+        .github-link a:hover {
+            background: rgba(0,0,0,0.5);
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎯 飞行棋游戏</h1>
+        <p>Flutter + Dart 开发的多人飞行棋游戏演示</p>
+    </div>
+
+    <div class="game-container">
+        <div id="setup-screen">
+            <div class="setup-controls">
+                <label>
+                    玩家数量:
+                    <select id="playerCount">
+                        <option value="2">2人</option>
+                        <option value="3">3人</option>
+                        <option value="4">4人</option>
+                    </select>
+                </label>
+                
+                <label>
+                    骰子数量:
+                    <select id="diceCount">
+                        <option value="1">1颗</option>
+                        <option value="2">2颗</option>
+                        <option value="3">3颗</option>
+                    </select>
+                </label>
+                
+                <label>
+                    棋盘大小:
+                    <select id="boardSize">
+                        <option value="20">20格</option>
+                        <option value="30">30格</option>
+                        <option value="40">40格</option>
+                        <option value="50">50格</option>
+                        <option value="60">60格</option>
+                        <option value="70">70格</option>
+                        <option value="80">80格</option>
+                        <option value="90">90格</option>
+                        <option value="100">100格</option>
+                    </select>
+                </label>
+                
+                <br>
+                <button class="start-btn" onclick="startGame()">开始游戏</button>
+            </div>
+        </div>
+
+        <div id="game-screen" style="display: none;">
+            <div class="game-info">
+                <div class="current-player" id="currentPlayerInfo">
+                    当前玩家: 玩家1
+                </div>
+                <div id="diceTotal" style="font-size: 16px; margin: 10px 0; color: #FFD700; font-weight: bold;">
+                    骰子总点数: 1
+                </div>
+            </div>
+
+            <div class="players-info" id="playersInfo">
+                <!-- 玩家信息将在这里动态生成 -->
+            </div>
+
+            <div class="game-board" id="gameBoard">
+                <!-- 棋盘格子将在这里动态生成 -->
+            </div>
+
+            <div class="controls">
+                <div class="dice-container" id="diceContainer">
+                    <!-- 骰子将在这里动态生成 -->
+                </div>
+                <br>
+                <button class="roll-btn" id="rollBtn" onclick="rollDice()">
+                    摇骰子
+                </button>
+                <button class="start-btn" onclick="resetGame()">重新开始</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="github-link">
+        <a href="https://github.com/Shinitongge/pilotchess" target="_blank">
+            📱 查看完整Flutter项目源码
+        </a>
+    </div>
+
+    <script>
+        let gameState = {
+            players: [],
+            currentPlayer: 0,
+            boardSize: 20,
+            diceCount: 1,
+            diceValues: [1],
+            gameStarted: false
+        };
+
+        function startGame() {
+            const playerCount = parseInt(document.getElementById('playerCount').value);
+            const boardSize = parseInt(document.getElementById('boardSize').value);
+            const diceCount = parseInt(document.getElementById('diceCount').value);
+            
+            gameState.boardSize = boardSize;
+            gameState.diceCount = diceCount;
+            gameState.diceValues = new Array(diceCount).fill(1);
+            gameState.players = [];
+            gameState.currentPlayer = 0;
+            gameState.gameStarted = true;
+
+            // 初始化玩家
+            const colors = ['#f44336', '#2196F3', '#4CAF50', '#FF9800'];
+            const colorNames = ['红色', '蓝色', '绿色', '橙色'];
+            
+            for (let i = 0; i < playerCount; i++) {
+                gameState.players.push({
+                    id: i,
+                    name: `玩家${i + 1}`,
+                    color: colors[i],
+                    colorName: colorNames[i],
+                    position: 0,
+                    finished: false
+                });
+            }
+
+            createBoard();
+            createDiceDisplay();
+            updatePlayersInfo();
+            updateCurrentPlayer();
+            
+            // 初始化骰子总点数显示
+            const initialTotal = gameState.diceValues.reduce((a, b) => a + b, 0);
+            document.getElementById('diceTotal').textContent = `骰子总点数: ${initialTotal}`;
+            
+            // 更新骰子显示为真实点数
+            for (let i = 0; i < gameState.diceCount; i++) {
+                const dice = document.getElementById(`dice${i + 1}`);
+                dice.innerHTML = getDiceHTML(gameState.diceValues[i]);
+            }
+            
+            document.getElementById('setup-screen').style.display = 'none';
+            document.getElementById('game-screen').style.display = 'block';
+        }
+
+        function createDiceDisplay() {
+            const diceContainer = document.getElementById('diceContainer');
+            diceContainer.innerHTML = '';
+            
+            for (let i = 0; i < gameState.diceCount; i++) {
+                const dice = document.createElement('div');
+                dice.className = 'dice';
+                dice.id = `dice${i + 1}`;
+                dice.innerHTML = getDiceHTML(gameState.diceValues[i]);
+                diceContainer.appendChild(dice);
+            }
+        }
+        
+        function getDiceHTML(value) {
+            const dotPositions = {
+                1: ['center'],
+                2: ['top-left', 'bottom-right'],
+                3: ['top-left', 'center', 'bottom-right'],
+                4: ['top-left', 'top-right', 'bottom-left', 'bottom-right'],
+                5: ['top-left', 'top-right', 'center', 'bottom-left', 'bottom-right'],
+                6: ['top-left', 'top-right', 'middle-left', 'middle-right', 'bottom-left', 'bottom-right']
+            };
+            
+            const positions = {
+                'top-left': 'top: 12px; left: 12px;',
+                'top-right': 'top: 12px; right: 12px;',
+                'middle-left': 'top: 50%; left: 12px; transform: translateY(-50%);',
+                'middle-right': 'top: 50%; right: 12px; transform: translateY(-50%);',
+                'center': 'top: 50%; left: 50%; transform: translate(-50%, -50%);',
+                'bottom-left': 'bottom: 12px; left: 12px;',
+                'bottom-right': 'bottom: 12px; right: 12px;'
+            };
+            
+            let html = '';
+            dotPositions[value].forEach(pos => {
+                html += `<div class="dice-dot" style="${positions[pos]}"></div>`;
+            });
+            
+            return html;
+        }
+
+        function createBoard() {
+            const board = document.getElementById('gameBoard');
+            const cols = Math.ceil(Math.sqrt(gameState.boardSize + 2));
+            board.style.gridTemplateColumns = `repeat(${cols}, 40px)`;
+            
+            board.innerHTML = '';
+
+            // 创建起点
+            const startCell = document.createElement('div');
+            startCell.className = 'cell start';
+            startCell.textContent = '起点';
+            board.appendChild(startCell);
+
+            // 创建普通格子
+            for (let i = 1; i <= gameState.boardSize; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                cell.textContent = i;
+                cell.id = `cell-${i}`;
+                board.appendChild(cell);
+            }
+
+            // 创建终点
+            const endCell = document.createElement('div');
+            endCell.className = 'cell end';
+            endCell.textContent = '终点';
+            board.appendChild(endCell);
+
+            updateBoard();
+        }
+
+        function updateBoard() {
+            // 清除所有棋子
+            document.querySelectorAll('.player-piece').forEach(piece => piece.remove());
+
+            // 按位置分组玩家
+            const positionGroups = {};
+            gameState.players.forEach((player, index) => {
+                const pos = player.position > gameState.boardSize ? gameState.boardSize + 1 : player.position;
+                if (!positionGroups[pos]) {
+                    positionGroups[pos] = [];
+                }
+                positionGroups[pos].push({player, index});
+            });
+
+            // 放置玩家棋子，避免重叠
+            Object.keys(positionGroups).forEach(pos => {
+                const players = positionGroups[pos];
+                let targetCell;
+                
+                if (pos == 0) {
+                    targetCell = document.querySelector('.cell.start');
+                } else if (pos > gameState.boardSize) {
+                    targetCell = document.querySelector('.cell.end');
+                } else {
+                    targetCell = document.getElementById(`cell-${pos}`);
+                }
+
+                if (targetCell) {
+                    players.forEach(({player, index}, i) => {
+                        const piece = document.createElement('div');
+                        piece.className = `player-piece player${index + 1}`;
+                        piece.textContent = index + 1;
+                        
+                        // 计算偏移位置避免重叠
+                        const offsets = getPlayerOffsets(players.length, i);
+                        piece.style.top = `calc(50% + ${offsets.y}px)`;
+                        piece.style.left = `calc(50% + ${offsets.x}px)`;
+                        piece.style.transform = 'translate(-50%, -50%)';
+                        
+                        targetCell.appendChild(piece);
+                    });
+                }
+            });
+        }
+        
+        function getPlayerOffsets(totalPlayers, playerIndex) {
+            if (totalPlayers === 1) {
+                return {x: 0, y: 0};
+            } else if (totalPlayers === 2) {
+                return playerIndex === 0 ? {x: -8, y: 0} : {x: 8, y: 0};
+            } else if (totalPlayers === 3) {
+                const positions = [{x: -8, y: -6}, {x: 8, y: -6}, {x: 0, y: 8}];
+                return positions[playerIndex];
+            } else if (totalPlayers === 4) {
+                const positions = [{x: -8, y: -8}, {x: 8, y: -8}, {x: -8, y: 8}, {x: 8, y: 8}];
+                return positions[playerIndex];
+            }
+            return {x: 0, y: 0};
+        }
+
+        function updatePlayersInfo() {
+            const playersInfo = document.getElementById('playersInfo');
+            playersInfo.innerHTML = '';
+
+            gameState.players.forEach((player, index) => {
+                const playerDiv = document.createElement('div');
+                playerDiv.className = `player-info ${index === gameState.currentPlayer ? 'active' : ''}`;
+                playerDiv.innerHTML = `
+                    <div style="background: ${player.color}; width: 30px; height: 30px; border-radius: 50%; margin: 0 auto 5px; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold;">${index + 1}</div>
+                    <div>${player.name}</div>
+                    <div>位置: ${player.position}</div>
+                    ${player.finished ? '<div>🏆 已完成</div>' : ''}
+                `;
+                playersInfo.appendChild(playerDiv);
+            });
+        }
+
+        function updateCurrentPlayer() {
+            const currentPlayer = gameState.players[gameState.currentPlayer];
+            document.getElementById('currentPlayerInfo').textContent = 
+                `当前玩家: ${currentPlayer.name} (${currentPlayer.colorName})`;
+        }
+
+        function rollDice() {
+            const rollBtn = document.getElementById('rollBtn');
+            rollBtn.disabled = true;
+            rollBtn.textContent = '摇骰子中...';
+
+            // 骰子动画
+            let count = 0;
+            const animation = setInterval(() => {
+                for (let i = 0; i < gameState.diceCount; i++) {
+                    const dice = document.getElementById(`dice${i + 1}`);
+                    const randomValue = Math.floor(Math.random() * 6) + 1;
+                    dice.innerHTML = getDiceHTML(randomValue);
+                    dice.classList.add('dice-rolling');
+                    gameState.diceValues[i] = randomValue;
+                }
+                count++;
+                
+                if (count > 15) {
+                    clearInterval(animation);
+                    
+                    // 最终结果
+                    let totalSteps = 0;
+                    for (let i = 0; i < gameState.diceCount; i++) {
+                        const finalValue = Math.floor(Math.random() * 6) + 1;
+                        const dice = document.getElementById(`dice${i + 1}`);
+                        dice.innerHTML = getDiceHTML(finalValue);
+                        dice.classList.remove('dice-rolling');
+                        gameState.diceValues[i] = finalValue;
+                        totalSteps += finalValue;
+                    }
+                    
+                    // 更新骰子总点数显示
+                    document.getElementById('diceTotal').textContent = `骰子总点数: ${totalSteps}`;
+                    
+                    setTimeout(() => {
+                        movePlayer(totalSteps);
+                    }, 300);
+                }
+            }, 80);
+        }
+
+        function movePlayer(steps) {
+            const player = gameState.players[gameState.currentPlayer];
+            
+            if (player.finished) {
+                nextPlayer();
+                return;
+            }
+
+            // 禁用按钮
+            document.getElementById('rollBtn').disabled = true;
+            document.getElementById('rollBtn').textContent = '移动中...';
+
+            const startPosition = player.position;
+            const targetPosition = Math.min(player.position + steps, gameState.boardSize + 1);
+            
+            // 逐步移动动画
+            animatePlayerMovement(gameState.currentPlayer, startPosition, targetPosition, () => {
+                if (player.position > gameState.boardSize) {
+                    player.finished = true;
+                    setTimeout(() => {
+                        alert(`🎉 ${player.name} 获胜！`);
+                    }, 200);
+                }
+
+                updatePlayersInfo();
+                nextPlayer();
+                
+                // 重新启用按钮
+                setTimeout(() => {
+                    document.getElementById('rollBtn').disabled = false;
+                    document.getElementById('rollBtn').textContent = '摇骰子';
+                }, 300);
+            });
+        }
+        
+        function animatePlayerMovement(playerIndex, startPos, endPos, callback) {
+            let currentPos = startPos;
+            
+            function moveStep() {
+                if (currentPos >= endPos) {
+                    callback();
+                    return;
+                }
+                
+                currentPos++;
+                gameState.players[playerIndex].position = currentPos;
+                
+                // 添加移动效果
+                const pieces = document.querySelectorAll(`.player${playerIndex + 1}`);
+                pieces.forEach(piece => {
+                    piece.classList.add('moving');
+                    setTimeout(() => piece.classList.remove('moving'), 150);
+                });
+                
+                updateBoard();
+                
+                // 继续下一步（符合规范的100毫秒/步）
+                setTimeout(moveStep, 100);
+            }
+            
+            if (startPos < endPos) {
+                moveStep();
+            } else {
+                callback();
+            }
+        }
+
+        function nextPlayer() {
+            do {
+                gameState.currentPlayer = (gameState.currentPlayer + 1) % gameState.players.length;
+            } while (gameState.players[gameState.currentPlayer].finished && !allPlayersFinished());
+            
+            updateCurrentPlayer();
+            updatePlayersInfo();
+        }
+
+        function allPlayersFinished() {
+            return gameState.players.every(player => player.finished);
+        }
+
+        function resetGame() {
+            document.getElementById('setup-screen').style.display = 'block';
+            document.getElementById('game-screen').style.display = 'none';
+            gameState.gameStarted = false;
+            gameState.diceCount = 1;
+            gameState.diceValues = [1];
+        }
+
+        // 初始化页面
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('飞行棋游戏演示已加载');
+            console.log('这是Flutter项目的简化HTML演示版本');
+            console.log('完整的Flutter源码请查看: https://github.com/Shinitongge/pilotchess');
+        });
+    </script>
+</body>
+</html>
